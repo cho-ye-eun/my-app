@@ -1,0 +1,135 @@
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@import 'shadcn/tailwind.css';
+
+@custom-variant dark (&:is(.dark *));
+
+@theme inline {
+  --font-sans: 'Noto Sans KR', 'Noto Sans KR Fallback', system-ui, sans-serif;
+  --color-ring: var(--ring);
+  --color-input: var(--input);
+  --color-border: var(--border);
+  --color-destructive: var(--destructive);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-accent: var(--accent);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-muted: var(--muted);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-secondary: var(--secondary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-primary: var(--primary);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-popover: var(--popover);
+  --color-card-foreground: var(--card-foreground);
+  --color-card: var(--card);
+  --color-foreground: var(--foreground);
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-highlight: var(--highlight);
+  --color-highlight-foreground: var(--highlight-foreground);
+
+  --color-cat-study: var(--cat-study);
+  --color-cat-study-bg: var(--cat-study-bg);
+  --color-cat-study-fg: var(--cat-study-fg);
+  --color-cat-work: var(--cat-work);
+  --color-cat-work-bg: var(--cat-work-bg);
+  --color-cat-work-fg: var(--cat-work-fg);
+  --color-cat-job: var(--cat-job);
+  --color-cat-job-bg: var(--cat-job-bg);
+  --color-cat-job-fg: var(--cat-job-fg);
+  --color-cat-personal: var(--cat-personal);
+  --color-cat-personal-bg: var(--cat-personal-bg);
+  --color-cat-personal-fg: var(--cat-personal-fg);
+  --color-cat-health: var(--cat-health);
+  --color-cat-health-bg: var(--cat-health-bg);
+  --color-cat-health-fg: var(--cat-health-fg);
+  --color-cat-exam: var(--cat-exam);
+  --color-cat-exam-bg: var(--cat-exam-bg);
+  --color-cat-exam-fg: var(--cat-exam-fg);
+
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+  --radius-2xl: calc(var(--radius) * 1.8);
+}
+
+:root {
+  color-scheme: light;
+  --background: oklch(0.985 0.002 250);
+  --surface: oklch(1 0 0);
+  --foreground: oklch(0.24 0.03 260);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.24 0.03 260);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.24 0.03 260);
+
+  /* 네이비 (기본) */
+  --primary: oklch(0.32 0.07 262);
+  --primary-foreground: oklch(0.99 0 0);
+  --highlight: oklch(0.94 0.03 262);
+  --highlight-foreground: oklch(0.32 0.07 262);
+
+  --secondary: oklch(0.96 0.004 250);
+  --secondary-foreground: oklch(0.3 0.03 260);
+  --muted: oklch(0.965 0.004 250);
+  --muted-foreground: oklch(0.52 0.02 260);
+  --accent: oklch(0.955 0.006 250);
+  --accent-foreground: oklch(0.26 0.03 260);
+  --destructive: oklch(0.58 0.2 25);
+  --border: oklch(0.915 0.006 250);
+  --input: oklch(0.9 0.008 250);
+  --ring: oklch(0.55 0.08 262);
+  --radius: 0.75rem;
+
+  --cat-study: oklch(0.68 0.11 180);
+  --cat-study-bg: oklch(0.95 0.035 180);
+  --cat-study-fg: oklch(0.38 0.07 185);
+  --cat-work: oklch(0.64 0.11 250);
+  --cat-work-bg: oklch(0.95 0.03 250);
+  --cat-work-fg: oklch(0.38 0.09 258);
+  --cat-job: oklch(0.75 0.12 75);
+  --cat-job-bg: oklch(0.96 0.045 85);
+  --cat-job-fg: oklch(0.45 0.09 60);
+  --cat-personal: oklch(0.7 0.12 10);
+  --cat-personal-bg: oklch(0.955 0.03 10);
+  --cat-personal-fg: oklch(0.45 0.12 12);
+  --cat-health: oklch(0.7 0.13 145);
+  --cat-health-bg: oklch(0.955 0.04 145);
+  --cat-health-fg: oklch(0.4 0.09 148);
+  --cat-exam: oklch(0.62 0.12 300);
+  --cat-exam-bg: oklch(0.95 0.03 300);
+  --cat-exam-fg: oklch(0.42 0.11 300);
+}
+
+html[data-theme='mint'] {
+  --primary: oklch(0.52 0.09 178);
+  --primary-foreground: oklch(0.99 0 0);
+  --highlight: oklch(0.95 0.035 178);
+  --highlight-foreground: oklch(0.4 0.08 180);
+  --ring: oklch(0.6 0.09 178);
+}
+
+html[data-theme='charcoal'] {
+  --primary: oklch(0.28 0.01 260);
+  --primary-foreground: oklch(0.99 0 0);
+  --highlight: oklch(0.94 0.005 260);
+  --highlight-foreground: oklch(0.28 0.01 260);
+  --ring: oklch(0.5 0.01 260);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
