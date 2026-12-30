@@ -1,7 +1,8 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { Check } from 'lucide-react'
+import { Check, Pin } from 'lucide-react'
+import { timeKindOf } from '@/lib/zz/calendar'
 import { cn } from '@/lib/utils'
 import { CATEGORIES } from '@/lib/zz/categories'
 import { minToTime, timeToMin, todayKey } from '@/lib/zz/date'
@@ -67,7 +68,8 @@ export function Timeline() {
   const [now, setNow] = useState(nowMinutes)
 
   const dayEvents = eventsOn(events, selectedDate)
-  const allDay = dayEvents.filter((e) => !isTimed(e))
+  const allDay = dayEvents.filter((e) => timeKindOf(e) === 'allDay')
+  const unscheduled = dayEvents.filter((e) => timeKindOf(e) === 'unscheduled')
   const timed = useMemo(() => dayEvents.filter(isTimed), [dayEvents])
   const placed = useMemo(() => layout(timed), [timed])
   const doneTask = new Set(tasks.filter((t) => t.done).map((t) => t.id))
@@ -97,18 +99,19 @@ export function Timeline() {
         <p className="text-xs text-muted-foreground">빈 칸을 누르면 일정 추가 · 10분 단위</p>
       </div>
 
-      {allDay.length > 0 && (
-        <ul className="flex flex-wrap gap-1.5 border-b px-4 py-2.5" aria-label="종일 일정">
-          <li className="mr-1 self-center text-xs text-muted-foreground">종일</li>
-          {allDay.map((e) => (
+      {[{ label: '종일 일정', items: allDay }, { label: '시간 미정 약속', items: unscheduled }].map(({ label, items }) => items.length > 0 && (
+        <ul key={label} className="flex flex-wrap gap-1.5 border-b px-4 py-2.5" aria-label={label}>
+          <li className="mr-1 self-center text-xs text-muted-foreground">{label}</li>
+          {items.map((e) => (
             <li key={e.id}>
-              <button type="button" onClick={() => openEvent(e)} className={cn('rounded-md px-2.5 py-1 text-xs font-medium', CATEGORIES[e.category].chip)}>
+              <button type="button" onClick={() => openEvent(e)} className={cn('flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium', CATEGORIES[e.category].chip, e.done && 'line-through opacity-60')}>
+                {e.fixed && <Pin className="size-3" aria-label="고정" />}
                 {e.title}
               </button>
             </li>
           ))}
         </ul>
-      )}
+      ))}
 
       <div ref={scrollRef} className="h-[70dvh] overflow-y-auto overscroll-contain lg:h-[calc(100dvh-13rem)]">
         <div className="relative flex" style={{ height: 24 * 6 * BLOCK + BLOCK }}>
@@ -154,7 +157,7 @@ export function Timeline() {
 
             {placed.map(({ event, top, height, col, cols }) => {
               const cat = CATEGORIES[event.category]
-              const done = event.taskId ? doneTask.has(event.taskId) : false
+              const done = event.taskId ? doneTask.has(event.taskId) : Boolean(event.done)
               const compact = height < 3 * BLOCK
               return (
                 <button
@@ -176,6 +179,7 @@ export function Timeline() {
                 >
                   <span className={cn('flex min-w-0 items-center gap-1 text-sm font-semibold', done && 'line-through')}>
                     {done && <Check className="size-3.5 shrink-0" aria-label="완료" />}
+                    {event.fixed && <Pin className="size-3 shrink-0" aria-label="고정" />}
                     <span className="truncate">{event.title}</span>
                   </span>
                   <span className="shrink-0 text-xs tabular-nums opacity-80">

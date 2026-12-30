@@ -10,7 +10,7 @@ export function MemoBox() {
   const status = useStoreStatus()
   const saved = memos[selectedDate] ?? ''
   const [draft, setDraft] = useState(saved)
-  useEffect(() => setDraft(saved), [saved])
+  useEffect(() => { if (status.kind === 'ready') setDraft(saved) }, [saved, status])
 
   return (
     <section aria-labelledby="memo-title" className="flex flex-col rounded-xl border bg-surface">

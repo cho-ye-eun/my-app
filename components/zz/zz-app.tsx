@@ -86,6 +86,7 @@ function ZzAppInner() {
           {view === 'assistant' && <AssistantView />}
           {view === 'planner' && <PlannerView />}
         </main>
+        <p role="note" aria-label="데이터 저장 안내" className="border-t px-4 py-2 text-center text-xs text-muted-foreground">이 브라우저에 저장돼요. 사이트 데이터를 지우면 기록이 사라지며, 다른 기기와 자동 동기화되지 않아요.</p>
       </div>
       <EventDialog state={dialog} onClose={() => setDialog({ open: false })} onEdit={(id) => setDialog({ open: true, mode: 'edit', eventId: id })} />
     </UiContext.Provider>

@@ -14,6 +14,7 @@ export interface StoreStatus {
   message: string
   retryable: boolean
   conflicts?: CalendarError['conflicts']
+  operationId?: number
 }
 const READY: StoreStatus = { kind: 'ready', message: '', retryable: false }
 
@@ -24,6 +25,8 @@ export function createDataStore(storage: () => StorageLike, initial: () => AppDa
   let legacyRaw: string | null = null
   let pending: AppData | null = null
   let blocked = false
+  let operationId = 0
+  let pendingId: number | undefined
   const listeners = new Set<() => void>()
   const emit = () => listeners.forEach((listener) => listener())
 
@@ -45,13 +48,14 @@ export function createDataStore(storage: () => StorageLike, initial: () => AppDa
     }
   }
 
-  function commit(next: AppData): boolean {
+  function commit(next: AppData, id: number): boolean {
     try {
       const target = storage()
       if (target.getItem(STORAGE_KEY) !== raw) {
         status = { kind: 'blocked', message: '다른 창에서 저장 기록이 변경됐어요. 현재 변경은 보관 중이에요. 기존 기록을 내보내고 새로고침해 주세요.', retryable: false }
         blocked = true
         pending = next
+        pendingId = id
         emit()
         return false
       }
@@ -62,12 +66,14 @@ export function createDataStore(storage: () => StorageLike, initial: () => AppDa
       legacyRaw = null
       data = next
       pending = null
-      status = READY
+      pendingId = undefined
+      status = { ...READY, operationId: id }
       emit()
       return true
     } catch {
       pending = next
-      status = { kind: 'error', message: '변경을 저장하지 못했어요. 기존 기록은 유지했고 변경 내용은 보관 중이에요. 저장 공간과 브라우저 설정을 확인하고 다시 저장해 주세요.', retryable: true }
+      pendingId = id
+      status = { kind: 'error', message: '변경을 저장하지 못했어요. 기존 기록은 유지했고 변경 내용은 보관 중이에요. 저장 공간과 브라우저 설정을 확인하고 다시 저장해 주세요.', retryable: true, operationId: id }
       emit()
       return false
     }
@@ -88,7 +94,7 @@ export function createDataStore(storage: () => StorageLike, initial: () => AppDa
         const transformed = transform(data!)
         if (transformed === data) return true
         const next = migrateAppData({ ...transformed, version: DATA_VERSION })
-        return commit(next)
+        return commit(next, ++operationId)
       } catch (error) {
         status = {
           kind: 'error', retryable: false,
@@ -99,6 +105,15 @@ export function createDataStore(storage: () => StorageLike, initial: () => AppDa
         return false
       }
     },
-    retry() { initialize(); return !blocked && pending !== null ? commit(pending) : false },
+    retry() { initialize(); return !blocked && pending !== null && pendingId !== undefined ? commit(pending, pendingId) : false },
+    discardPending() {
+      initialize()
+      if (blocked || !pending) return false
+      pending = null
+      pendingId = undefined
+      status = READY
+      emit()
+      return true
+    },
   }
 }

@@ -4,11 +4,12 @@ import { useSyncExternalStore } from 'react'
 import { createPlannerStore } from './planner-store'
 import { createSeed } from './seed'
 import { migrateAppData } from './migration'
+import type { StoreStatus } from './data-store'
 
 const planner = createPlannerStore(() => window.localStorage, createSeed)
 let serverSnapshot: ReturnType<typeof createSeed> | undefined
 function getServerState() { return serverSnapshot ??= migrateAppData(createSeed()) }
-const serverStatus = { kind: 'ready' as const, message: '', retryable: false }
+const serverStatus: StoreStatus = { kind: 'ready', message: '', retryable: false }
 
 export function useAppData() {
   return useSyncExternalStore(planner.subscribe, planner.getState, getServerState)
@@ -23,5 +24,6 @@ export const {
   startSession, openSession, deleteSession, appendMessage,
   selectPlanOption, savePlanItems, registerPlan,
   setTheme, resetAll,
-  retry: retrySave, getStatus: getStoreStatus, getRecoveryData,
+  retry: retrySave, getStatus: getStoreStatus, getRecoveryData, discardPending,
+  getState: getAppSnapshot,
 } = planner

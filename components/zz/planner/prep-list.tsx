@@ -44,9 +44,8 @@ export function PrepList() {
                 <InlineEdit
                   initial={p.text}
                   label="준비물 수정"
-                  onSave={(v) => {
-                    if (updatePrep(p.id, { text: v })) setEditingId(null)
-                  }}
+                  onSave={(v) => updatePrep(p.id, { text: v })}
+                  onDone={() => setEditingId(null)}
                   onCancel={() => setEditingId(null)}
                 />
               </li>

@@ -5,6 +5,7 @@ import { cn } from '@/lib/utils'
 import { CATEGORIES } from '@/lib/zz/categories'
 import { formatMonthDay, weekdayOf } from '@/lib/zz/date'
 import { eventsOn, sortEvents, timeLabel } from '@/lib/zz/selectors'
+import { sessionRecordedDate } from '@/lib/zz/presentation'
 import { deleteSession, openSession, startSession, useAppData } from '@/lib/zz/store'
 import { MiniCalendar } from '../mini-calendar'
 import { useUi } from '../ui-context'
@@ -25,7 +26,7 @@ export function AssistantSidebar({ mobile }: { mobile?: boolean }) {
   const { selectedDate, setSelectedDate, openEvent } = useUi()
   const { events, sessions, activeSessionId } = useAppData()
   const dayEvents = sortEvents(eventsOn(events, selectedDate))
-  const sorted = [...sessions].sort((a, b) => b.date.localeCompare(a.date) || (b.messages.at(-1)?.createdAt ?? 0) - (a.messages.at(-1)?.createdAt ?? 0))
+  const sorted = [...sessions].sort((a, b) => sessionRecordedDate(b).localeCompare(sessionRecordedDate(a)) || (b.messages.at(-1)?.createdAt ?? 0) - (a.messages.at(-1)?.createdAt ?? 0))
 
   return (
     <div className="flex flex-col">
@@ -42,7 +43,7 @@ export function AssistantSidebar({ mobile }: { mobile?: boolean }) {
               <li key={e.id}>
                 <button type="button" onClick={() => openEvent(e)} className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm hover:bg-accent">
                   <span className={cn('size-2 shrink-0 rounded-full', CATEGORIES[e.category].dot)} aria-hidden />
-                  <span className="min-w-0 flex-1 truncate">{e.title}</span>
+                  <span className={cn('min-w-0 flex-1 truncate', e.done && 'line-through opacity-60')}>{e.fixed && '고정 · '}{e.title}</span>
                   <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{timeLabel(e)}</span>
                 </button>
               </li>
@@ -58,7 +59,7 @@ export function AssistantSidebar({ mobile }: { mobile?: boolean }) {
           className="mb-2 flex w-full items-center justify-center gap-1.5 rounded-lg border border-dashed px-3 py-2 text-sm text-muted-foreground hover:border-primary hover:text-primary"
         >
           <MessageSquarePlus className="size-4" aria-hidden />
-          {formatMonthDay(selectedDate)} 새 대화 시작
+          {formatMonthDay(selectedDate)} 기준 새 대화 시작
         </button>
         <ul className="flex flex-col gap-1">
           {sorted.map((s) => {
@@ -76,7 +77,7 @@ export function AssistantSidebar({ mobile }: { mobile?: boolean }) {
                 >
                   <span className="truncate text-sm font-medium">{s.title}</span>
                   <span className="text-xs text-muted-foreground tabular-nums">
-                    {formatMonthDay(s.date)} · 메시지 {s.messages.length}개
+                    기록 {formatMonthDay(sessionRecordedDate(s))} · 기준 {formatMonthDay(s.date)} · 메시지 {s.messages.length}개
                   </span>
                 </button>
                 <button

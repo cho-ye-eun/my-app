@@ -6,10 +6,13 @@ import { cn } from '@/lib/utils'
 import { DEMO_PROMPTS, getDemoReply } from '@/lib/zz/demo-ai'
 import { formatMonthDay } from '@/lib/zz/date'
 import { appendMessage, useAppData } from '@/lib/zz/store'
+import { sessionRecordedDate } from '@/lib/zz/presentation'
+import { useUi } from '../ui-context'
 import { AssistantSidebar } from './assistant-sidebar'
 import { ChatMessageItem, TypingBubble } from './chat-message'
 
 export function AssistantView() {
+  const { selectedDate } = useUi()
   const { sessions, activeSessionId } = useAppData()
   const session = sessions.find((s) => s.id === activeSessionId) ?? sessions[0]
   const [input, setInput] = useState('')
@@ -53,9 +56,9 @@ export function AssistantView() {
       </aside>
 
       <section aria-label="AI 비서 대화" className="flex min-h-0 flex-1 flex-col">
-        <div className="flex items-center gap-2 border-b bg-surface/80 px-4 py-2.5 md:px-6">
+        <div className="flex flex-wrap items-center gap-2 border-b bg-surface/80 px-4 py-2.5 md:px-6">
           <h1 className="min-w-0 truncate text-sm font-semibold">{session.title}</h1>
-          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">{formatMonthDay(session.date)}</span>
+          <span className="shrink-0 text-xs text-muted-foreground tabular-nums">선택 날짜 {formatMonthDay(selectedDate)} · 기록 {formatMonthDay(sessionRecordedDate(session))}</span>
           <span className="ml-auto flex shrink-0 items-center gap-1 rounded-full bg-highlight px-2.5 py-1 text-xs font-medium text-highlight-foreground">
             <Info className="size-3.5" aria-hidden /> 시연 모드 · 준비된 답변
           </span>

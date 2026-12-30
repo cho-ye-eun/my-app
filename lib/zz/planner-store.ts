@@ -38,8 +38,10 @@ export function createPlannerStore(storage: () => StorageLike, initial: () => Ap
       return update((state) => {
         const original = state.events.find((event) => event.id === id)
         if (!original) throw new CalendarError('수정할 일정을 찾지 못했어요.')
-        const event = normalizeEvent({ ...original, ...patch, id })
-        validateConflicts([event], state.events.filter((item) => item.id !== id), options)
+        const scheduleChanged = (['start', 'end', 'startTime', 'endTime', 'timeKind'] as const).some((key) => key in patch && patch[key] !== original[key])
+        const event = scheduleChanged ? normalizeEvent({ ...original, ...patch, id }) : { ...original, ...patch, id }
+        if (!event.title.trim()) throw new CalendarError('일정 제목을 입력해 주세요.')
+        if (scheduleChanged) validateConflicts([event], state.events.filter((item) => item.id !== id), options)
         let next = { ...state, events: state.events.map((item) => item.id === id ? event : item) }
         if (event.taskId) {
           const task = state.tasks.find((item) => item.id === event.taskId)

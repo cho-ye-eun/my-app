@@ -145,7 +145,7 @@ export function MonthView() {
                   {d.list.slice(0, 3).map((e) => (
                     <span key={e.id} className="flex items-center gap-2 text-sm">
                       <span className={cn('size-2 shrink-0 rounded-full', CATEGORIES[e.category].dot)} aria-hidden />
-                      <span className="truncate">{e.title}</span>
+                      <span className={cn('truncate', e.done && 'line-through opacity-60')}>{e.fixed && '고정 · '}{e.title}</span>
                     </span>
                   ))}
                   {d.list.length > 3 && <span className="text-xs text-muted-foreground">외 {d.list.length - 3}개</span>}
@@ -177,7 +177,7 @@ function WeekRow({
   const { bars, laneCount } = useMemo(() => layoutWeek(week, events), [week, events])
   const visibleLanes = Math.min(laneCount, MAX_LANES)
   const timedByDay = week.map((k) =>
-    sortEvents(events.filter((e) => isTimed(e) && e.start === k)),
+    sortEvents(eventsOn(events, k).filter(isTimed)),
   )
 
   return (
@@ -242,7 +242,7 @@ function WeekRow({
                 )}
                 style={{ gridColumn: `${b.from + 1} / ${b.to + 2}`, gridRow: b.lane + 2 }}
               >
-                <span className="hidden truncate text-xs font-medium md:inline">
+                <span className={cn('hidden truncate text-xs font-medium md:inline', b.event.done && 'line-through opacity-60')}>
                   {b.startsHere || b.from === 0 ? b.event.title : ''}
                 </span>
               </div>
@@ -270,7 +270,7 @@ function WeekRow({
               {shown.map((e) => (
                 <div key={e.id} className="hidden min-w-0 items-center gap-1.5 rounded px-1 text-xs md:flex">
                   <span className={cn('size-1.5 shrink-0 rounded-full', CATEGORIES[e.category].dot)} aria-hidden />
-                  <span className="truncate">{e.title}</span>
+                  <span className={cn('truncate', e.done && 'line-through opacity-60')}>{e.fixed && '고정 · '}{e.title}</span>
                 </div>
               ))}
               {more > 0 && (

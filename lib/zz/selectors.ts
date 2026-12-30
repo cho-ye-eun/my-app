@@ -28,7 +28,8 @@ export function timeLabel(e: CalEvent) {
 /** 기존 시간 일정 사이의 빈 시간대를 찾아 오전·오후·저녁으로 고르게 추천 */
 export function suggestSlots(timed: CalEvent[], duration: number, from = 8 * 60, to = 23 * 60) {
   const busy = timed
-    .map((e) => [timeToMin(e.startTime as string), timeToMin(e.endTime as string)] as const)
+    .filter((event) => timeKindOf(event) !== 'unscheduled')
+    .map((e) => isTimed(e) ? [timeToMin(e.startTime as string), timeToMin(e.endTime as string)] as const : [0, 1440] as const)
     .sort((a, b) => a[0] - b[0])
 
   const free: [number, number][] = []
