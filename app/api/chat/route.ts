@@ -9,6 +9,7 @@ import { AiServerError, callGemini, getAiStatus } from '@/lib/zz/gemini-server'
 
 export const runtime = 'nodejs'
 export const dynamic = 'force-dynamic'
+export const maxDuration = 45
 
 function jsonError(code: AiChatErrorResponse['code'], status: number, message: string, retryable: boolean) {
   const body: AiChatErrorResponse = { ok: false, code, message, retryable }

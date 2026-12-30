@@ -358,7 +358,7 @@ export function AssistantView() {
           <div ref={endRef} />
         </div>
 
-        <div className="sticky bottom-0 border-t bg-background px-4 pt-3 pb-4 md:px-8">
+        <div className="sticky bottom-0 border-t bg-background px-4 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))] md:px-8">
           <div className="mx-auto flex max-w-3xl flex-col gap-2">
             {mode === 'live' && !pending && (
               <div className="flex flex-wrap gap-1.5">
