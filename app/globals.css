@@ -133,3 +133,156 @@ html[data-theme='charcoal'] {
 .no-scrollbar {
   scrollbar-width: none;
 }
+
+/* Crystal preview palette — existing stored theme IDs retained */
+:root, html[data-theme="navy"] {
+  --background: #09090f;
+  --foreground: #f4effa;
+  --muted-foreground: #b9afc8;
+  --surface: rgba(30,25,43,.81);
+  --popover: #211b2c;
+  --muted: #17131f;
+  --border: rgba(227,207,255,.19);
+  --primary: #d9c2ff;
+  --primary-foreground: #241333;
+  --highlight: rgba(188,145,255,.13);
+  --destructive: #ffb7bb;
+  --crystal-orb: #7847c7;
+  --crystal-orb2: #b43b84;
+  --crystal-shine: rgba(255,255,255,.34);
+  --crystal-shadow: 0 24px 65px #0005;
+  --crystal-glow: 0 0 28px #a776ef25;
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--highlight);
+  --accent-foreground: var(--foreground);
+  --highlight-foreground: var(--foreground);
+  --input: var(--border);
+  --ring: var(--primary);
+  --cat-study: #d5baff;
+  --cat-study-bg: color-mix(in srgb, var(--cat-study) 19%, var(--popover));
+  --cat-study-fg: var(--foreground);
+  --cat-work: #aed3ff;
+  --cat-work-bg: color-mix(in srgb, var(--cat-work) 19%, var(--popover));
+  --cat-work-fg: var(--foreground);
+  --cat-job: #a6e4df;
+  --cat-job-bg: color-mix(in srgb, var(--cat-job) 19%, var(--popover));
+  --cat-job-fg: var(--foreground);
+  --cat-personal: #f2b4d3;
+  --cat-personal-bg: color-mix(in srgb, var(--cat-personal) 19%, var(--popover));
+  --cat-personal-fg: var(--foreground);
+  --cat-health: #c3e3a7;
+  --cat-health-bg: color-mix(in srgb, var(--cat-health) 19%, var(--popover));
+  --cat-health-fg: var(--foreground);
+  --cat-exam: #f5d59b;
+  --cat-exam-bg: color-mix(in srgb, var(--cat-exam) 19%, var(--popover));
+  --cat-exam-fg: var(--foreground);
+  --radius: 1rem;
+  color-scheme: dark;
+}
+html[data-theme="charcoal"] {
+  --background: #fbf2f5;
+  --foreground: #422735;
+  --muted-foreground: #765467;
+  --surface: rgba(255,248,251,.84);
+  --popover: #fff8fb;
+  --muted: #f6e8ee;
+  --border: rgba(143,75,103,.24);
+  --primary: #70314e;
+  --primary-foreground: #fff;
+  --highlight: #de96ae20;
+  --destructive: #9c2640;
+  --crystal-orb: #edc3d1;
+  --crystal-orb2: #de96ae;
+  --crystal-shine: #fff;
+  --crystal-shadow: 0 24px 65px #8d42531c;
+  --crystal-glow: 0 0 28px #de96ae35;
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--highlight);
+  --accent-foreground: var(--foreground);
+  --highlight-foreground: var(--foreground);
+  --input: var(--border);
+  --ring: var(--primary);
+  --cat-study: #e0d1ef;
+  --cat-study-bg: color-mix(in srgb, var(--cat-study) 19%, var(--popover));
+  --cat-study-fg: var(--foreground);
+  --cat-work: #c6d9f1;
+  --cat-work-bg: color-mix(in srgb, var(--cat-work) 19%, var(--popover));
+  --cat-work-fg: var(--foreground);
+  --cat-job: #bfe0da;
+  --cat-job-bg: color-mix(in srgb, var(--cat-job) 19%, var(--popover));
+  --cat-job-fg: var(--foreground);
+  --cat-personal: #edc3d1;
+  --cat-personal-bg: color-mix(in srgb, var(--cat-personal) 19%, var(--popover));
+  --cat-personal-fg: var(--foreground);
+  --cat-health: #d2dfb9;
+  --cat-health-bg: color-mix(in srgb, var(--cat-health) 19%, var(--popover));
+  --cat-health-fg: var(--foreground);
+  --cat-exam: #edd7b2;
+  --cat-exam-bg: color-mix(in srgb, var(--cat-exam) 19%, var(--popover));
+  --cat-exam-fg: var(--foreground);
+  --radius: 1rem;
+  color-scheme: light;
+}
+html[data-theme="mint"] {
+  --background: #f2f6e9;
+  --foreground: #283821;
+  --muted-foreground: #596a48;
+  --surface: rgba(251,253,240,.86);
+  --popover: #fafcee;
+  --muted: #eaf0db;
+  --border: rgba(83,110,56,.25);
+  --primary: #375528;
+  --primary-foreground: #fff;
+  --highlight: #a1c86d20;
+  --destructive: #a13b38;
+  --crystal-orb: #d3e8a9;
+  --crystal-orb2: #b9d391;
+  --crystal-shine: #fff;
+  --crystal-shadow: 0 24px 65px #4a62201b;
+  --crystal-glow: 0 0 28px #a5ca6d35;
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover-foreground: var(--foreground);
+  --secondary: var(--muted);
+  --secondary-foreground: var(--foreground);
+  --accent: var(--highlight);
+  --accent-foreground: var(--foreground);
+  --highlight-foreground: var(--foreground);
+  --input: var(--border);
+  --ring: var(--primary);
+  --cat-study: #d8cee9;
+  --cat-study-bg: color-mix(in srgb, var(--cat-study) 19%, var(--popover));
+  --cat-study-fg: var(--foreground);
+  --cat-work: #c2d9e6;
+  --cat-work-bg: color-mix(in srgb, var(--cat-work) 19%, var(--popover));
+  --cat-work-fg: var(--foreground);
+  --cat-job: #bde0d0;
+  --cat-job-bg: color-mix(in srgb, var(--cat-job) 19%, var(--popover));
+  --cat-job-fg: var(--foreground);
+  --cat-personal: #e8cdd2;
+  --cat-personal-bg: color-mix(in srgb, var(--cat-personal) 19%, var(--popover));
+  --cat-personal-fg: var(--foreground);
+  --cat-health: #cdddac;
+  --cat-health-bg: color-mix(in srgb, var(--cat-health) 19%, var(--popover));
+  --cat-health-fg: var(--foreground);
+  --cat-exam: #ebdfaa;
+  --cat-exam-bg: color-mix(in srgb, var(--cat-exam) 19%, var(--popover));
+  --cat-exam-fg: var(--foreground);
+  --radius: 1rem;
+  color-scheme: light;
+}
+body { background-image: radial-gradient(ellipse at 8% 8%, color-mix(in srgb, var(--crystal-orb) 24%, transparent), transparent 48%), radial-gradient(ellipse at 95% 53%, color-mix(in srgb, var(--crystal-orb2) 17%, transparent), transparent 46%); background-attachment: fixed; }
+main .bg-surface.rounded-xl, main .bg-card.rounded-xl, main .bg-surface.rounded-lg, main .bg-card.rounded-lg { border-radius: 24px; border-top-color: var(--crystal-shine); box-shadow: var(--crystal-shadow); backdrop-filter: blur(18px); }
+header.sticky { backdrop-filter: blur(24px); }
+[data-slot="dialog-content"] { box-shadow: var(--crystal-shadow); background: var(--popover); }
+button[data-slot="button"] { transition: filter .16s; }
+button[data-slot="button"]:hover { filter: brightness(1.08); }
+@media (prefers-reduced-motion: reduce) { button[data-slot="button"] { transition: none; } }

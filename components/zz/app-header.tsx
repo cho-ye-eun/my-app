@@ -14,9 +14,9 @@ const NAV: { id: View; label: string; icon: typeof CalendarDays }[] = [
 ]
 
 const THEMES: { id: ThemeId; label: string; swatch: string }[] = [
-  { id: 'navy', label: '딥 네이비', swatch: 'oklch(0.32 0.07 262)' },
-  { id: 'mint', label: '차분한 민트', swatch: 'oklch(0.52 0.09 178)' },
-  { id: 'charcoal', label: '차콜', swatch: 'oklch(0.28 0.01 260)' },
+  { id: 'navy', label: '블랙', swatch: '#211b2c' },
+  { id: 'mint', label: '연두', swatch: '#d3e8a9' },
+  { id: 'charcoal', label: '핑크', swatch: '#edc3d1' },
 ]
 
 export function AppHeader() {
