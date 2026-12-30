@@ -82,10 +82,17 @@ export function migrateAppData(value: unknown): AppData {
       text(message.text, 'message.text')
       check(typeof message.createdAt === 'number' && Number.isFinite(message.createdAt), 'message.createdAt')
       if (message.source !== undefined) check(message.source === 'live' || message.source === 'demo', 'message.source')
-      if (message.intent !== undefined) check(['advice', 'question', 'draft'].includes(message.intent as string), 'message.intent')
+      if (message.intent !== undefined) check(['advice', 'question', 'draft', 'plan', 'reschedule'].includes(message.intent as string), 'message.intent')
       if (!message.plan) return
       const plan = record(message.plan, 'plan')
       text(plan.id, 'plan.id', true)
+      if (plan.continuation !== undefined) {
+        const cont = record(plan.continuation, 'plan.continuation')
+        date(cont.nextStartDate, 'plan.continuation.nextStartDate')
+        date(cont.endDate, 'plan.continuation.endDate')
+        check((cont.endDate as string) >= (cont.nextStartDate as string), 'plan.continuation.range')
+        text(cont.label, 'plan.continuation.label', true)
+      }
       const options = list(plan.options, 'options')
       check(options.length > 0, 'plan.options')
       text(plan.selectedId, 'plan.selectedId')
@@ -96,6 +103,7 @@ export function migrateAppData(value: unknown): AppData {
         list(option.items, 'plan.items').forEach((item) => {
           const typed = item as unknown as PlanItem
           date(item.date, 'item.date'); text(item.title, 'item.title'); text(item.details, 'item.details'); category(item.category, 'item.category')
+          optionalText(item.sourceEventId, 'item.sourceEventId')
           if (item.endDate !== undefined) {
             date(item.endDate, 'item.endDate')
             check((item.endDate as string) >= (item.date as string), 'item.date-range')

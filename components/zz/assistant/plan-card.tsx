@@ -11,7 +11,7 @@ import { registerPlan, savePlanItems, selectPlanOption } from '@/lib/zz/store'
 import { editablePlanItem, planItemTimeLabel } from '@/lib/zz/presentation'
 import { useWriteFeedback } from '../use-write-feedback'
 import { WriteFeedback } from '../write-feedback'
-import type { CategoryId, PlanCard, PlanItem, TimeKind } from '@/lib/zz/types'
+import type { CategoryId, PlanCard, PlanContinuation, PlanItem, TimeKind } from '@/lib/zz/types'
 import { useUi } from '../ui-context'
 
 const PREVIEW_DAYS = 2
@@ -31,7 +31,17 @@ function groupByDate(items: PlanItem[]) {
 const fieldCls =
   'h-8 rounded-md border bg-surface px-2 text-sm outline-none focus-visible:border-ring focus-visible:ring-2 focus-visible:ring-ring/30'
 
-export function PlanCardView({ plan, sessionId, messageId }: { plan: PlanCard; sessionId: string; messageId: string }) {
+export function PlanCardView({
+  plan,
+  sessionId,
+  messageId,
+  onContinuePlan,
+}: {
+  plan: PlanCard
+  sessionId: string
+  messageId: string
+  onContinuePlan?: (continuation: PlanContinuation) => void
+}) {
   const { setSelectedDate, setView } = useUi()
   const option = plan.options.find((o) => o.id === plan.selectedId) ?? plan.options[0]
   const registered = Boolean(plan.registeredOptionId)
@@ -146,7 +156,14 @@ export function PlanCardView({ plan, sessionId, messageId }: { plan: PlanCard; s
                       </span>
                       <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', CATEGORIES[it.category].dot)} aria-hidden />
                       <span className="flex min-w-0 flex-col">
-                        <span className="text-sm font-medium">{it.title}</span>
+                        <span className="flex flex-wrap items-center gap-1.5 text-sm font-medium">
+                          {it.title}
+                          {it.sourceEventId && (
+                            <span className="rounded bg-highlight px-1.5 py-px text-[11px] font-normal text-highlight-foreground">
+                              기존 일정 이동
+                            </span>
+                          )}
+                        </span>
                         {it.details && <span className="text-xs leading-relaxed text-muted-foreground">{it.details}</span>}
                       </span>
                     </li>
@@ -178,6 +195,18 @@ export function PlanCardView({ plan, sessionId, messageId }: { plan: PlanCard; s
           <button type="button" onClick={() => setShowAll((v) => !v)} className="text-sm font-medium text-primary hover:underline">
             {showAll ? '접기' : `전체 ${dayCount}일 일정 모두 보기`}
           </button>
+        )}
+
+        {!editing && plan.continuation && onContinuePlan && (
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={feedback.blocked}
+            onClick={() => onContinuePlan(plan.continuation!)}
+          >
+            <Plus aria-hidden /> {plan.continuation.label}
+          </Button>
         )}
 
         <WriteFeedback {...feedback} onEdit={startEdit} onAllow={!editing && !registered ? () => register(true) : undefined} allowLabel="중복 허용 후 캘린더에 추가" />

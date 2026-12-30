@@ -48,6 +48,14 @@ export interface PlanItem {
   endDate?: DateKey
   /** Optional for v1/v2 compatibility; omitted means 'timed'. */
   timeKind?: TimeKind
+  /** Existing CalEvent ID when rescheduling an incomplete, non-fixed event in place. */
+  sourceEventId?: string
+}
+
+export interface PlanContinuation {
+  nextStartDate: DateKey
+  endDate: DateKey
+  label: string
 }
 
 export interface PlanOption {
@@ -63,9 +71,10 @@ export interface PlanCard {
   options: PlanOption[]
   selectedId: string
   registeredOptionId?: string
+  continuation?: PlanContinuation
 }
 
-export type AiIntent = 'advice' | 'question' | 'draft'
+export type AiIntent = 'advice' | 'question' | 'draft' | 'plan' | 'reschedule'
 
 export interface ChatMessage {
   id: string

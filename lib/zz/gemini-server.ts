@@ -5,7 +5,7 @@ import {
 } from './ai-contract'
 
 export const DEFAULT_GEMINI_MODEL = 'gemini-3.5-flash-lite'
-const DEFAULT_TIMEOUT_MS = 25_000
+const DEFAULT_TIMEOUT_MS = 35_000
 const MODEL_NAME_PATTERN = /^[a-zA-Z0-9._-]+$/
 
 export class AiServerError extends Error {
@@ -53,11 +53,26 @@ export function buildGeminiSystemPrompt(req: AiChatRequest): string {
             e.timeKind === 'timed'
               ? `${e.start}~${e.end} ${e.startTime}~${e.endTime}`
               : `${e.start}~${e.end} (${e.timeKind === 'unscheduled' ? '시간 미정' : '종일'})`
-          const flags = [e.fixed ? '고정' : '', e.done ? '완료' : ''].filter(Boolean).join(',')
+          const flags = [
+            e.id ? `id=${e.id}` : '',
+            e.fixed ? '고정' : '',
+            e.done ? '완료' : '',
+          ].filter(Boolean).join(', ')
           return `- ${when} | ${e.title}${flags ? ` [${flags}]` : ''}`
         })
         .join('\n')
     : '(해당 기간 등록된 일정 없음)'
+
+  const activePlanText = req.activePlan
+    ? [
+        '',
+        `직전 미확정 추천안(${req.activePlan.name}):`,
+        ...req.activePlan.items.map((item) => {
+          const when = item.timeKind === 'timed' ? `${item.date} ${item.startTime}~${item.endTime}` : `${item.date} (${item.timeKind === 'unscheduled' ? '시간 미정' : '종일'})`
+          return `- ${when} | ${item.title}${item.details ? ` · ${item.details}` : ''}${item.sourceEventId ? ` [sourceEventId=${item.sourceEventId}]` : ''}`
+        }),
+      ].join('\n')
+    : ''
 
   return [
     '너는 일정 관리 웹서비스 "짜줘"의 AI 비서야.',
@@ -67,32 +82,52 @@ export function buildGeminiSystemPrompt(req: AiChatRequest): string {
     '',
     '아래 기존 일정(관련 기간만 전달됨)을 참고해:',
     eventsText,
+    activePlanText,
     '',
-    '반드시 다음 3가지 intent 중 하나를 정확히 선택해서 JSON으로만 응답해:',
-    '1. "advice": 단순 상담, 일상 대화, 식사/컨디션 고민 등 일정 등록 요청이 아닌 경우. items는 반드시 빈 배열([]). 상담 문장을 절대 일정 제목으로 만들지 마.',
-    '2. "question": 일정 등록이나 수정 의도는 있지만 날짜, 오전/오후, 제목, 시작·종료 시각 등 필수 정보가 불명확한 경우(예: "6시에 미팅 추가해줘"). 임의로 오전/오후·날짜·종료 시각을 추정하지 말고 reply에서 친절하게 추가 질문해. items는 반드시 빈 배열([]).',
-    '3. "draft": 날짜와 제목이 분명한 단일/다중 일정 추출 요청인 경우. 추출된 일정은 초안으로만 표시되며 자동 저장되지 않으므로, reply에서 확인 후 "캘린더에 추가" 버튼을 눌러달라고 안내해.',
+    '반드시 다음 5가지 intent 중 하나를 정확히 선택해서 JSON으로만 응답해:',
+    '1. "advice": 단순 상담, 일상 대화, 식사/컨디션 고민 등. items=[], options=[].',
+    '2. "question": 날짜, 오전/오후, 제목, 시작·종료 시각, 학습 수준/가용 시간, 또는 "그날"처럼 지시 대상이 모호해 임의로 정하면 안 되는 경우. reply에 친절하게 추가 질문. items=[], options=[].',
+    '3. "draft": 사용자가 직접 말한 단일/다중 일정 추출(예: "12월 28,29,30일 오후 1~6시 기발자 과정"). items에 담고 options=[].',
+    '4. "plan": 하루 계획 생성(식사·준비·이동·휴식 버퍼 고려, 구체적 할 일 분해), 목표·마감일 기반 장기 계획 생성(날짜별 구체 활동과 분량), 또는 직전 미확정 추천안의 조건 수정·재추천. 여러 접근이 가능하면 options에 A안·B안(최대 2개)과 각각의 추천 이유(reason)를 넣어. items는 비워도 됨.',
+    '5. "reschedule": 사용자가 명시적으로 미완료 일정 재배치를 요청할 때만 사용! [고정]이나 [완료]가 없는 기존 일정의 id를 sourceEventId에 넣어 새 날짜·시간을 items로 제안해. [고정]·[완료] 일정은 절대 옮기지 마. 확정 전까지 기존 일정은 바뀌지 않으므로 확인 후 "캘린더에 추가" 버튼을 눌러달라고 안내해.',
     '',
-    '다중 날짜·시간·연도 경계 규칙:',
-    '- 여러 날짜에 같은 시간이 걸리면 날짜별로 항목을 분리해 (예: "12월 28일, 29일, 30일 오후 1~6시 기발자 과정" -> 3개 항목, 각 13:00~18:00).',
-    '- 연도가 생략되면 기준 날짜 흐름에 맞게 계산해. 예: 기준 날짜가 2026년 12월이고 "31일이랑 1월 1일 약속"이라고 하면 2026-12-31, 2027-01-01이야.',
-    '- 시간이 언급되지 않은 약속/일정은 절대 임의 시각을 넣지 말고 timeKind="unscheduled", startTime/endTime은 생략해.',
-    '- "종일", "하루 종일"이라고 명시된 경우만 timeKind="allDay"를 사용해.',
-    '- 시간이 지정된 경우 timeKind="timed"로 하고 startTime과 endTime을 모두 반드시 24시간 "HH:MM" 형식(예: "13:00", "18:00")으로만 넣어. 설명·한국어·초·타임존(Z 등)을 절대 붙이지 마. 자정을 넘기는 일정은 endDate를 다음 날짜로 두고 하나의 항목으로 표현해.',
+    '시간·날짜·장기 계획·예외 규칙:',
+    '- 여러 날짜에 같은 시간이 걸리면 날짜별로 항목을 분리해.',
+    '- 연도가 생략되면 기준 날짜 흐름에 맞게 계산해(예: 2026년 12월 기준 "31일이랑 1월 1일" -> 2026-12-31, 2027-01-01).',
+    '- 시간이 지정되면 timeKind="timed"로 하고 startTime과 endTime을 반드시 24시간 "HH:MM" 5글자(예: "13:00", "18:00")로만 넣어. 초·타임존·한글 금지.',
     '- timeKind가 "unscheduled" 또는 "allDay"면 startTime과 endTime은 반드시 빈 문자열 ""로 넣어.',
-    '- 예시: [{"title":"기발자 과정","date":"2026-12-28","timeKind":"timed","startTime":"13:00","endTime":"18:00","category":"work"},{"title":"약속","date":"2027-01-01","timeKind":"unscheduled","startTime":"","endTime":"","category":"personal"}]',
+    '- 자정을 넘기는 일정은 endDate를 다음 날짜로 두고 하나의 항목으로 표현해.',
+    '- 하루 계획에서 불확실한 이동 시간은 details에 "(추정)"으로 표시하거나 필요하면 질문해. 준비물은 일정·대화 맥락에서 유추할 수 있는 범위만 가볍게 details에 적어(실시간 날씨·지도 조회 불가).',
+    '- 장기 계획의 미래 날짜에 임의 제한을 두지 마. 기간이 7일을 넘으면 우선 첫 최대 7일 분량만 생성하고, 남은 기간은 continuation({nextStartDate, endDate, label})에 넣어 다음 기간을 이어서 생성할 수 있게 해. 시간이 부족하면 부족한 분량을 reply에 솔직히 설명하고 조정을 요청해.',
+    '- 기존 일정·고정 일정과 겹치지 않는 시간을 우선 추천하고, 불가피하게 겹치면 reply나 reason에 알려줘.',
     '- category는 study, work, job, personal, health, exam 중 하나를 골라.',
-    '- 기존 일정과 겹칠 것 같으면 reply에서 그 사실을 가볍게 알려줘.',
-    '- 아직 장기 학습 계획 자동 생성/미완료 자동 재배치 기능은 다음 단계 예정이므로, 단순 상담이나 일정 초안 추출 범위에 맞춰 솔직하고 친절하게 안내해.',
+    '- 예시 item: {"title":"토익 단어 암기","date":"2026-12-30","timeKind":"timed","startTime":"09:00","endTime":"10:00","category":"study","details":"Day 1 단어 50개"}',
+    '- 모든 초안은 사용자가 확인 후 "캘린더에 추가" 버튼을 눌러야만 반영돼.',
   ].join('\n')
 }
+
+const PLAN_ITEM_SCHEMA = {
+  type: 'OBJECT',
+  properties: {
+    title: { type: 'STRING' },
+    date: { type: 'STRING', description: '시작 날짜 YYYY-MM-DD (예: 2026-12-28)' },
+    endDate: { type: 'STRING', description: '종료 날짜 YYYY-MM-DD (선택)' },
+    timeKind: { type: 'STRING', enum: ['timed', 'allDay', 'unscheduled'] },
+    startTime: { type: 'STRING', description: 'timed면 24시간 HH:MM (예: "13:00"). allDay/unscheduled면 ""' },
+    endTime: { type: 'STRING', description: 'timed면 24시간 HH:MM (예: "18:00"). allDay/unscheduled면 ""' },
+    category: { type: 'STRING', enum: ['study', 'work', 'job', 'personal', 'health', 'exam'] },
+    details: { type: 'STRING', description: '구체적 실행 분량, 준비물, 이동 추정 등' },
+    sourceEventId: { type: 'STRING', description: 'reschedule일 때만 기존 미완료·비고정 일정의 id' },
+  },
+  required: ['title', 'date', 'timeKind', 'startTime', 'endTime', 'category'],
+} as const
 
 export const GEMINI_RESPONSE_SCHEMA = {
   type: 'OBJECT',
   properties: {
     intent: {
       type: 'STRING',
-      enum: ['advice', 'question', 'draft'],
+      enum: ['advice', 'question', 'draft', 'plan', 'reschedule'],
     },
     reply: {
       type: 'STRING',
@@ -100,20 +135,32 @@ export const GEMINI_RESPONSE_SCHEMA = {
     },
     items: {
       type: 'ARRAY',
+      description: 'draft 또는 reschedule일 때 사용',
+      items: PLAN_ITEM_SCHEMA,
+    },
+    options: {
+      type: 'ARRAY',
+      description: 'plan일 때 A안/B안 (최대 2개)',
       items: {
         type: 'OBJECT',
         properties: {
-          title: { type: 'STRING' },
-          date: { type: 'STRING', description: '시작 날짜 YYYY-MM-DD (예: 2026-12-28)' },
-          endDate: { type: 'STRING', description: '종료 날짜 YYYY-MM-DD (선택, 같으면 생략 가능)' },
-          timeKind: { type: 'STRING', enum: ['timed', 'allDay', 'unscheduled'] },
-          startTime: { type: 'STRING', description: 'timed면 24시간 HH:MM (예: "13:00"). allDay/unscheduled면 ""' },
-          endTime: { type: 'STRING', description: 'timed면 24시간 HH:MM (예: "18:00"). allDay/unscheduled면 ""' },
-          category: { type: 'STRING', enum: ['study', 'work', 'job', 'personal', 'health', 'exam'] },
-          details: { type: 'STRING' },
+          label: { type: 'STRING', description: '예: A안, B안, 수정안' },
+          name: { type: 'STRING', description: '예: 집중형, 균형형' },
+          reason: { type: 'STRING', description: '추천 이유' },
+          items: { type: 'ARRAY', items: PLAN_ITEM_SCHEMA },
         },
-        required: ['title', 'date', 'timeKind', 'startTime', 'endTime', 'category'],
+        required: ['label', 'name', 'reason', 'items'],
       },
+    },
+    continuation: {
+      type: 'OBJECT',
+      description: '장기 계획이 7일을 넘어 분할 생성할 때 남은 기간 안내',
+      properties: {
+        nextStartDate: { type: 'STRING', description: 'YYYY-MM-DD' },
+        endDate: { type: 'STRING', description: 'YYYY-MM-DD' },
+        label: { type: 'STRING', description: '예: 1월 6일~1월 12일 이어서 생성' },
+      },
+      required: ['nextStartDate', 'endDate', 'label'],
     },
   },
   required: ['intent', 'reply', 'items'],

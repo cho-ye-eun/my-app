@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import {
   buildAiContext,
-  buildDraftPlanCard,
+  buildPlanCardFromAi,
   MAX_AI_MESSAGE_LENGTH,
   validateAiPayload,
   type AiChatResponse,
@@ -17,7 +17,7 @@ import { DEMO_PROMPTS, getDemoReply } from '@/lib/zz/demo-ai'
 import { formatMonthDay, todayKey } from '@/lib/zz/date'
 import { appendMessage, useAppData } from '@/lib/zz/store'
 import { sessionRecordedDate } from '@/lib/zz/presentation'
-import type { ChatMessage } from '@/lib/zz/types'
+import type { ChatMessage, PlanContinuation, PlanOption } from '@/lib/zz/types'
 import { useUi } from '../ui-context'
 import { AssistantSidebar } from './assistant-sidebar'
 import { ChatMessageItem, TypingBubble } from './chat-message'
@@ -25,10 +25,19 @@ import { ChatMessageItem, TypingBubble } from './chat-message'
 type ChatMode = 'live' | 'demo'
 
 const LIVE_SAMPLE_PROMPTS = [
-  '12월 28일, 29일, 30일 오후 1시부터 6시까지 기발자 과정이 있고, 31일이랑 1월 1일에는 약속이 있어.',
-  '6시에 미팅 추가해줘.',
-  '오늘 저녁 뭐 먹고 갈까?',
+  '오늘 할 일은 과제 제출이랑 운동인데, 식사와 휴식 포함해서 하루 계획 짜줘.',
+  '1월 16일 토익 시험 대비 장기 계획을 A안/B안으로 추천해줘.',
+  '미완료 일정을 다음 빈 시간으로 재배치해줘.',
 ]
+
+function latestActivePlanOption(messages: ChatMessage[]): PlanOption | undefined {
+  for (let i = messages.length - 1; i >= 0; i--) {
+    const plan = messages[i].plan
+    if (!plan || plan.registeredOptionId) continue
+    return plan.options.find((opt) => opt.id === plan.selectedId) ?? plan.options[0]
+  }
+  return undefined
+}
 
 interface AiErrorState {
   code: AiErrorCode
@@ -100,6 +109,7 @@ export function AssistantView() {
         message: text,
         events,
         messages: historySnapshot,
+        activePlan: latestActivePlanOption(historySnapshot),
       })
       const response = await fetch('/api/chat', {
         method: 'POST',
@@ -131,18 +141,21 @@ export function AssistantView() {
         return
       }
 
-      // Re-validate on client before rendering as a draft card (never auto-register to calendar).
+      // Re-validate on client before rendering as a draft/plan/reschedule card (never auto-register to calendar).
       const validated = validateAiPayload(
-        { intent: body.intent, reply: body.reply, items: body.items },
+        {
+          intent: body.intent,
+          reply: body.reply,
+          items: body.items,
+          options: body.options,
+          continuation: body.continuation,
+        },
         payload.events,
       )
-      const plan =
-        validated.intent === 'draft' && validated.items.length > 0
-          ? buildDraftPlanCard(validated.items, validated.reply, validated.warnings)
-          : undefined
+      const plan = buildPlanCardFromAi(validated)
 
       const warningText =
-        validated.warnings.length > 0 && validated.intent === 'draft'
+        validated.warnings.length > 0 && (validated.intent === 'draft' || validated.intent === 'reschedule' || validated.intent === 'plan')
           ? `\n\n겹치는 일정이 있어 확인해 줘:\n${validated.warnings.map((w) => `- ${w}`).join('\n')}`
           : ''
 
@@ -203,6 +216,11 @@ export function AssistantView() {
   function retryFailed() {
     if (!aiError || pending || inFlight.current) return
     void requestLiveAi(aiError.sessionId, aiError.text, aiError.historySnapshot)
+  }
+
+  function continuePlan(continuation: PlanContinuation) {
+    if (mode !== 'live' || pending || inFlight.current) return
+    send(`${continuation.nextStartDate}부터 ${continuation.endDate}까지 이전 계획에 이어서 다음 기간 계획을 짜줘.`)
   }
 
   const demoSuggestion = mode === 'demo' && session.step < DEMO_PROMPTS.length ? DEMO_PROMPTS[session.step] : null
@@ -289,7 +307,12 @@ export function AssistantView() {
         <div className="flex-1 overflow-y-auto px-4 py-6 md:px-8" aria-live="polite">
           <ol className="mx-auto flex max-w-3xl flex-col gap-5">
             {session.messages.map((m) => (
-              <ChatMessageItem key={m.id} message={m} sessionId={session.id} />
+              <ChatMessageItem
+                key={m.id}
+                message={m}
+                sessionId={session.id}
+                onContinuePlan={mode === 'live' ? continuePlan : undefined}
+              />
             ))}
             {pending && <TypingBubble />}
           </ol>

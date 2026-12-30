@@ -1,11 +1,13 @@
 import { cn } from '@/lib/utils'
-import type { AiIntent, ChatMessage } from '@/lib/zz/types'
+import type { AiIntent, ChatMessage, PlanContinuation } from '@/lib/zz/types'
 import { PlanCardView } from './plan-card'
 
 const INTENT_LABELS: Record<AiIntent, string> = {
   advice: '상담',
   question: '추가 질문',
   draft: '일정 초안',
+  plan: '계획 추천',
+  reschedule: '재배치안',
 }
 
 function Avatar() {
@@ -16,7 +18,15 @@ function Avatar() {
   )
 }
 
-export function ChatMessageItem({ message, sessionId }: { message: ChatMessage; sessionId: string }) {
+export function ChatMessageItem({
+  message,
+  sessionId,
+  onContinuePlan,
+}: {
+  message: ChatMessage
+  sessionId: string
+  onContinuePlan?: (continuation: PlanContinuation) => void
+}) {
   const isAi = message.role === 'ai'
   const badgeText =
     message.source === 'live'
@@ -48,7 +58,14 @@ export function ChatMessageItem({ message, sessionId }: { message: ChatMessage; 
           <span className="sr-only">{isAi ? '짜줘 비서: ' : '나: '}</span>
           {message.text}
         </p>
-        {message.plan && <PlanCardView plan={message.plan} sessionId={sessionId} messageId={message.id} />}
+        {message.plan && (
+          <PlanCardView
+            plan={message.plan}
+            sessionId={sessionId}
+            messageId={message.id}
+            onContinuePlan={onContinuePlan}
+          />
+        )}
       </div>
     </li>
   )

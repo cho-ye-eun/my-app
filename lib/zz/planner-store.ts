@@ -136,8 +136,29 @@ export function createPlannerStore(storage: () => StorageLike, initial: () => Ap
         const planKey = `${plan.id}:${option.id}`
         if (state.events.some((event) => event.planKey === planKey)) return state
         const items = option.items.map(normalizePlanItem)
-        const events = items.map((item) => {
+        const updatedIds = new Set<string>()
+        const nextEvents = items.map((item) => {
           const kind = planItemTimeKind(item)
+          if (item.sourceEventId) {
+            const original = state.events.find((entry) => entry.id === item.sourceEventId)
+            if (!original) throw new CalendarError(`재배치할 기존 일정(“${item.title}”)을 찾지 못했어요.`)
+            if (original.fixed) throw new CalendarError(`고정 일정(“${original.title}”)은 재배치할 수 없어요.`)
+            if (original.done) throw new CalendarError(`완료된 일정(“${original.title}”)은 재배치할 수 없어요.`)
+            if (updatedIds.has(original.id)) throw new CalendarError(`같은 일정(“${original.title}”)이 중복으로 포함돼 있어요.`)
+            updatedIds.add(original.id)
+            return normalizeEvent({
+              ...original,
+              title: item.title,
+              category: item.category,
+              details: item.details || undefined,
+              start: item.date,
+              end: item.endDate ?? item.date,
+              timeKind: kind,
+              startTime: kind === 'timed' ? item.startTime : undefined,
+              endTime: kind === 'timed' ? item.endTime : undefined,
+              planKey,
+            })
+          }
           return normalizeEvent({
             ...item,
             id: uid('e'),
@@ -149,10 +170,22 @@ export function createPlannerStore(storage: () => StorageLike, initial: () => Ap
             planKey,
           })
         })
-        validateConflicts(events, state.events, options)
-        count = events.length
+        const remainingExisting = state.events.filter((entry) => !updatedIds.has(entry.id))
+        validateConflicts(nextEvents, remainingExisting, options)
+        count = nextEvents.length
+        const updatedById = new Map(nextEvents.filter((entry) => updatedIds.has(entry.id)).map((entry) => [entry.id, entry]))
+        const createdEvents = nextEvents.filter((entry) => !updatedIds.has(entry.id))
+        let mergedEvents = state.events.map((entry) => updatedById.get(entry.id) ?? entry)
+        mergedEvents = [...mergedEvents, ...createdEvents]
+        let mergedTasks = state.tasks
+        for (const updated of updatedById.values()) {
+          if (!updated.taskId) continue
+          mergedTasks = mergedTasks.map((task) =>
+            task.id === updated.taskId ? { ...task, title: updated.title, date: updated.start } : task,
+          )
+        }
         const next = mapPlan(state, sessionId, messageId, (current) => ({ ...current, registeredOptionId: option.id, options: current.options.map((entry) => entry.id === option.id ? { ...entry, items } : entry) }))
-        return { ...next, events: [...next.events, ...events] }
+        return { ...next, events: mergedEvents, tasks: mergedTasks }
       })
       return saved ? count : 0
     },
