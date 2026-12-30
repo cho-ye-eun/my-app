@@ -1,5 +1,6 @@
 import { addDays, makeKey, todayKey, uid } from './date'
 import type { AppData, ChatMessage, ChatSession } from './types'
+import { DATA_VERSION } from './migration'
 
 /** 예시 일정(12월 말 ~ 1월 중순)의 기준 연도. 상반기에 접속하면 직전 연말 기준 */
 export function planYears() {
@@ -74,7 +75,7 @@ export function createSeed(): AppData {
   const current = newSession(today)
 
   return {
-    version: 1,
+    version: DATA_VERSION,
     theme: 'navy',
     events: [
       { id: uid('e'), title: '개발자 과정', category: 'work', start: D(28), end: D(30), details: '오프라인 부트캠프 집중 과정' },

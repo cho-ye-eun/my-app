@@ -1,11 +1,16 @@
 'use client'
 
-import { setMemo, useAppData } from '@/lib/zz/store'
+import { useEffect, useState } from 'react'
+import { setMemo, useAppData, useStoreStatus } from '@/lib/zz/store'
 import { useUi } from '../ui-context'
 
 export function MemoBox() {
   const { selectedDate } = useUi()
   const { memos } = useAppData()
+  const status = useStoreStatus()
+  const saved = memos[selectedDate] ?? ''
+  const [draft, setDraft] = useState(saved)
+  useEffect(() => setDraft(saved), [saved])
 
   return (
     <section aria-labelledby="memo-title" className="flex flex-col rounded-xl border bg-surface">
@@ -20,8 +25,12 @@ export function MemoBox() {
       </label>
       <textarea
         id="day-memo"
-        value={memos[selectedDate] ?? ''}
-        onChange={(e) => setMemo(selectedDate, e.target.value)}
+        value={draft}
+        readOnly={status.kind === 'blocked' || status.retryable}
+        onChange={(e) => {
+          setDraft(e.target.value)
+          setMemo(selectedDate, e.target.value)
+        }}
         placeholder="떠오르는 생각을 자유롭게 적어두세요."
         rows={4}
         maxLength={1000}

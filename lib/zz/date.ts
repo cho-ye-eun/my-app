@@ -5,12 +5,15 @@ export const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 const pad = (n: number) => String(n).padStart(2, '0')
 
 export function toKey(d: Date): DateKey {
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
+  return `${String(d.getFullYear()).padStart(4, '0')}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
 export function fromKey(key: DateKey): Date {
   const [y, m, d] = key.split('-').map(Number)
-  return new Date(y, m - 1, d)
+  const date = new Date(0)
+  date.setFullYear(y, m - 1, d)
+  date.setHours(0, 0, 0, 0)
+  return date
 }
 
 export function todayKey(): DateKey {

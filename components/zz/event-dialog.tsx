@@ -17,9 +17,9 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { cn } from '@/lib/utils'
 import { CATEGORIES, CATEGORY_LIST } from '@/lib/zz/categories'
-import { formatMonthDay, minToTime, timeToMin, weekdayOf } from '@/lib/zz/date'
+import { addDays, diffDays, formatMonthDay, weekdayOf } from '@/lib/zz/date'
 import { isTimed } from '@/lib/zz/selectors'
-import { addEvent, deleteEvent, toggleTask, updateEvent, useAppData } from '@/lib/zz/store'
+import { addEvent, deleteEvent, getStoreStatus, toggleTask, updateEvent, useAppData } from '@/lib/zz/store'
 import type { CalEvent, CategoryId } from '@/lib/zz/types'
 
 export type EventDialogState =
@@ -111,8 +111,7 @@ function EventDetail({ event, onEdit, onClose }: { event: CalEvent; onEdit: () =
           variant="ghost"
           className="text-destructive hover:text-destructive sm:mr-auto"
           onClick={() => {
-            deleteEvent(event.id)
-            onClose()
+            if (deleteEvent(event.id)) onClose()
           }}
         >
           <Trash2 aria-hidden /> 삭제
@@ -124,9 +123,6 @@ function EventDetail({ event, onEdit, onClose }: { event: CalEvent; onEdit: () =
     </>
   )
 }
-
-const snapDown = (t: string) => minToTime(Math.floor(timeToMin(t) / 10) * 10)
-const snapUp = (t: string) => minToTime(Math.ceil(timeToMin(t) / 10) * 10)
 
 function EventForm({ event, draft, onDone }: { event?: CalEvent; draft?: Partial<CalEvent>; onDone: () => void }) {
   const base = event ?? draft ?? {}
@@ -144,33 +140,33 @@ function EventForm({ event, draft, onDone }: { event?: CalEvent; draft?: Partial
     e.preventDefault()
     if (!title.trim()) return setError('일정 제목을 입력해 주세요.')
     if (!start) return setError('날짜를 선택해 주세요.')
-    const finalEnd = allDay ? end || start : start
+    const finalEnd = allDay ? end || start : base.start && base.end ? addDays(start, diffDays(base.start, base.end)) : start
     if (finalEnd < start) return setError('종료 날짜가 시작 날짜보다 빨라요.')
-    const st = snapDown(startTime)
-    const et = snapUp(endTime)
-    if (!allDay && timeToMin(et) <= timeToMin(st)) return setError('종료 시간이 시작 시간보다 늦어야 해요.')
 
     const payload: Omit<CalEvent, 'id'> = {
       title: title.trim(),
       category,
       start,
       end: finalEnd,
-      startTime: allDay ? undefined : st,
-      endTime: allDay ? undefined : et,
+      startTime: allDay ? undefined : startTime,
+      endTime: allDay ? undefined : endTime,
+      timeKind: allDay ? (base.timeKind === 'unscheduled' ? 'unscheduled' : 'allDay') : 'timed',
+      fixed: event?.fixed,
+      done: event?.done,
       details: details.trim() || undefined,
       taskId: event?.taskId,
       planKey: event?.planKey,
     }
-    if (event) updateEvent(event.id, payload)
-    else addEvent(payload)
-    onDone()
+    const saved = event ? updateEvent(event.id, payload) : addEvent(payload)
+    if (saved) onDone()
+    else setError(getStoreStatus().message)
   }
 
   return (
     <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <DialogHeader>
         <DialogTitle className="text-lg">{event ? '일정 수정' : '새 일정'}</DialogTitle>
-        <DialogDescription>시간은 10분 단위로 맞춰 저장돼요.</DialogDescription>
+        <DialogDescription>가장 가까운 10분으로 반올림해요. 5분부터 올려 저장돼요.</DialogDescription>
       </DialogHeader>
 
       <div className="flex flex-col gap-1.5">

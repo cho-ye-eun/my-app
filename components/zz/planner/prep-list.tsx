@@ -45,8 +45,7 @@ export function PrepList() {
                   initial={p.text}
                   label="준비물 수정"
                   onSave={(v) => {
-                    updatePrep(p.id, { text: v })
-                    setEditingId(null)
+                    if (updatePrep(p.id, { text: v })) setEditingId(null)
                   }}
                   onCancel={() => setEditingId(null)}
                 />

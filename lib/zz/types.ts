@@ -2,6 +2,7 @@ export type CategoryId = 'study' | 'work' | 'job' | 'personal' | 'health' | 'exa
 
 export type DateKey = string // YYYY-MM-DD
 export type TimeStr = string // HH:MM (00:00 ~ 24:00)
+export type TimeKind = 'timed' | 'allDay' | 'unscheduled'
 
 export interface CalEvent {
   id: string
@@ -14,6 +15,10 @@ export interface CalEvent {
   details?: string
   taskId?: string
   planKey?: string
+  /** Optional at input boundaries for compatibility; persistence fills these fields. */
+  timeKind?: TimeKind
+  fixed?: boolean
+  done?: boolean
 }
 
 export interface Task {
@@ -40,6 +45,7 @@ export interface PlanItem {
   title: string
   details: string
   category: CategoryId
+  endDate?: DateKey
 }
 
 export interface PlanOption {

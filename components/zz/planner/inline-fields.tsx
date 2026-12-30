@@ -5,7 +5,7 @@ import { Check, X } from 'lucide-react'
 
 const isComposing = (e: React.KeyboardEvent) => e.nativeEvent.isComposing || e.keyCode === 229
 
-export function InlineAdd({ placeholder, icon, onAdd }: { placeholder: string; icon: React.ReactNode; onAdd: (v: string) => void }) {
+export function InlineAdd({ placeholder, icon, onAdd }: { placeholder: string; icon: React.ReactNode; onAdd: (v: string) => unknown }) {
   const [value, setValue] = useState('')
   return (
     <form
@@ -13,8 +13,8 @@ export function InlineAdd({ placeholder, icon, onAdd }: { placeholder: string; i
         e.preventDefault()
         const v = value.trim()
         if (!v) return
-        onAdd(v)
-        setValue('')
+        const result = onAdd(v)
+        if (result !== false && result !== null) setValue('')
       }}
       className="flex items-center gap-2 rounded-lg border bg-background px-2.5 focus-within:border-ring"
     >

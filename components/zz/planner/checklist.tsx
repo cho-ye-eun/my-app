@@ -39,8 +39,7 @@ export function Checklist() {
                   initial={t.title}
                   label="할 일 수정"
                   onSave={(v) => {
-                    updateTask(t.id, { title: v })
-                    setEditingId(null)
+                    if (updateTask(t.id, { title: v })) setEditingId(null)
                   }}
                   onCancel={() => setEditingId(null)}
                 />

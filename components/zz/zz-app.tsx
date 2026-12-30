@@ -11,6 +11,7 @@ import { MonthView } from './calendar/month-view'
 import { AssistantView } from './assistant/assistant-view'
 import { PlannerView } from './planner/planner-view'
 import { Logo } from './logo'
+import { StorageNotice } from './storage-notice'
 
 const noopSubscribe = () => () => {}
 
@@ -79,6 +80,7 @@ function ZzAppInner() {
     <UiContext.Provider value={api}>
       <div className="flex min-h-dvh flex-col">
         <AppHeader />
+        <StorageNotice />
         <main className="flex flex-1 flex-col">
           {view === 'calendar' && <MonthView />}
           {view === 'assistant' && <AssistantView />}

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { CATEGORIES, CATEGORY_LIST } from '@/lib/zz/categories'
 import { addDays, formatMonthDay, minToTime, timeToMin, uid, weekdayOf } from '@/lib/zz/date'
-import { registerPlan, savePlanItems, selectPlanOption } from '@/lib/zz/store'
+import { getStoreStatus, registerPlan, savePlanItems, selectPlanOption } from '@/lib/zz/store'
 import type { CategoryId, PlanCard, PlanItem } from '@/lib/zz/types'
 import { useUi } from '../ui-context'
 
@@ -64,29 +64,29 @@ export function PlanCardView({ plan, sessionId, messageId }: { plan: PlanCard; s
 
   function finishEdit() {
     const cleaned = draft
-      .filter((i) => i.title.trim())
       .map((i) => ({
         ...i,
         title: i.title.trim(),
-        startTime: minToTime(Math.floor(timeToMin(i.startTime) / 10) * 10),
-        endTime: minToTime(Math.ceil(timeToMin(i.endTime) / 10) * 10),
       }))
-    const bad = cleaned.find((i) => !i.date || timeToMin(i.endTime) <= timeToMin(i.startTime))
-    if (bad) {
-      setError(`"${bad.title}"의 종료 시간이 시작 시간보다 늦어야 해요.`)
-      return
-    }
     if (cleaned.length === 0) {
       setError('일정이 최소 1개는 있어야 해요.')
       return
     }
-    savePlanItems(sessionId, messageId, option.id, cleaned)
+    if (!savePlanItems(sessionId, messageId, option.id, cleaned)) {
+      setError(getStoreStatus().message)
+      return
+    }
     setEditing(false)
     setError('')
   }
 
   function register() {
     const n = registerPlan(sessionId, messageId)
+    if (getStoreStatus().kind !== 'ready') {
+      setError(getStoreStatus().message)
+      return
+    }
+    setError('')
     setNotice(n > 0 ? `${n}개의 일정을 캘린더에 추가했어요.` : '이미 캘린더에 추가된 계획이에요.')
   }
 

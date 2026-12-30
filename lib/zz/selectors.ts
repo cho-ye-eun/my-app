@@ -1,10 +1,14 @@
 import { minToTime, timeToMin } from './date'
 import type { CalEvent, DateKey } from './types'
+import { eventOnDate, timeKindOf } from './calendar'
 
-export const isTimed = (e: CalEvent) => Boolean(e.startTime && e.endTime)
+export const isTimed = (e: CalEvent) => timeKindOf(e) === 'timed'
 
 export function eventsOn(events: CalEvent[], key: DateKey) {
-  return events.filter((e) => e.start <= key && e.end >= key)
+  return events.flatMap((event) => {
+    const segment = eventOnDate(event, key)
+    return segment ? [segment] : []
+  })
 }
 
 export function sortEvents(list: CalEvent[]) {
@@ -18,7 +22,7 @@ export function sortEvents(list: CalEvent[]) {
 }
 
 export function timeLabel(e: CalEvent) {
-  return isTimed(e) ? `${e.startTime}~${e.endTime}` : '종일'
+  return isTimed(e) ? `${e.startTime}~${e.endTime}` : timeKindOf(e) === 'unscheduled' ? '시간 미정' : '종일'
 }
 
 /** 기존 시간 일정 사이의 빈 시간대를 찾아 오전·오후·저녁으로 고르게 추천 */

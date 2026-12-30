@@ -29,7 +29,7 @@ export function AssistantView() {
     const t = text.trim()
     if (!t || pending) return
     const sid = session.id
-    appendMessage(sid, { role: 'user', text: t })
+    if (!appendMessage(sid, { role: 'user', text: t })) return
     setInput('')
     setPending(true)
     timer.current = setTimeout(() => {

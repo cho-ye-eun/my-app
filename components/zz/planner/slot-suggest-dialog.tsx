@@ -92,7 +92,7 @@ function SlotPicker({ task, onClose }: { task: Task; onClose: () => void }) {
           disabled={!slot}
           onClick={() => {
             if (!slot) return
-            addEvent({
+            const saved = addEvent({
               title: task.title,
               category: inferCategory(task.title),
               start: task.date,
@@ -102,7 +102,7 @@ function SlotPicker({ task, onClose }: { task: Task; onClose: () => void }) {
               taskId: task.id,
               details: '체크리스트에서 추가됨',
             })
-            onClose()
+            if (saved) onClose()
           }}
         >
           타임라인에 추가
