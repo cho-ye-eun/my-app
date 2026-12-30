@@ -136,9 +136,29 @@ export function validateConflicts(candidates: CalEvent[], existing: CalEvent[], 
   return conflicts
 }
 
+export function planItemTimeKind(item: PlanItem): TimeKind {
+  return item.timeKind ?? (item.startTime && item.endTime ? 'timed' : 'unscheduled')
+}
+
 export function normalizePlanItem(item: PlanItem): PlanItem {
-  const normalized = normalizeEvent({ ...item, start: item.date, end: item.endDate ?? item.date, timeKind: 'timed' })
-  return { ...item, title: normalized.title, date: normalized.start, endDate: normalized.end, startTime: normalized.startTime!, endTime: normalized.endTime! }
+  const kind = planItemTimeKind(item)
+  const normalized = normalizeEvent({
+    ...item,
+    start: item.date,
+    end: item.endDate ?? item.date,
+    timeKind: kind,
+    startTime: kind === 'timed' ? item.startTime : undefined,
+    endTime: kind === 'timed' ? item.endTime : undefined,
+  })
+  return {
+    ...item,
+    title: normalized.title,
+    date: normalized.start,
+    endDate: normalized.end,
+    timeKind: normalized.timeKind,
+    startTime: normalized.timeKind === 'timed' ? normalized.startTime : undefined,
+    endTime: normalized.timeKind === 'timed' ? normalized.endTime : undefined,
+  }
 }
 
 export function moveEvent(event: CalEvent, date: DateKey): CalEvent {

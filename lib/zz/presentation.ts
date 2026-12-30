@@ -1,4 +1,4 @@
-import { normalizeEvent, timeKindOf, type Conflict } from './calendar'
+import { normalizeEvent, planItemTimeKind, timeKindOf, type Conflict } from './calendar'
 import { addDays } from './date'
 import { toKey } from './date'
 import type { CalEvent, CategoryId, ChatSession, PlanItem, TimeKind } from './types'
@@ -59,8 +59,25 @@ export function conflictLabel(conflict: Conflict): string {
 }
 
 export function editablePlanItem(item: PlanItem): PlanItem {
-  const fields = editableEvent({ ...item, start: item.date, end: item.endDate ?? item.date })
-  return { ...item, date: fields.start, endDate: fields.end, startTime: fields.startTime, endTime: fields.endTime }
+  const kind = planItemTimeKind(item)
+  if (kind !== 'timed') {
+    return {
+      ...item,
+      timeKind: kind,
+      endDate: item.endDate ?? item.date,
+      startTime: undefined,
+      endTime: undefined,
+    }
+  }
+  const fields = editableEvent({ ...item, start: item.date, end: item.endDate ?? item.date, timeKind: 'timed' })
+  return { ...item, timeKind: 'timed', date: fields.start, endDate: fields.end, startTime: fields.startTime, endTime: fields.endTime }
+}
+
+export function planItemTimeLabel(item: PlanItem): string {
+  const kind = planItemTimeKind(item)
+  if (kind === 'unscheduled') return '시간 미정'
+  if (kind === 'allDay') return '종일'
+  return `${item.startTime}~${item.endTime}`
 }
 
 export function sessionRecordedDate(session: ChatSession): string {

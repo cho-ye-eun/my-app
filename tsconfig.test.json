@@ -9,6 +9,6 @@
     "outDir": ".test-build",
     "rootDir": "."
   },
-  "include": ["lib/zz/**/*.ts", "components/zz/event-dialog.tsx", "components/zz/write-feedback.tsx", "components/zz/assistant/plan-card.tsx"],
+  "include": ["lib/zz/**/*.ts", "app/api/**/*.ts", "components/zz/event-dialog.tsx", "components/zz/write-feedback.tsx", "components/zz/assistant/plan-card.tsx", "components/zz/assistant/chat-message.tsx"],
   "exclude": ["node_modules", ".next", ".test-build"]
 }

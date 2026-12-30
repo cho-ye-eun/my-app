@@ -1,6 +1,12 @@
 import { cn } from '@/lib/utils'
-import type { ChatMessage } from '@/lib/zz/types'
+import type { AiIntent, ChatMessage } from '@/lib/zz/types'
 import { PlanCardView } from './plan-card'
+
+const INTENT_LABELS: Record<AiIntent, string> = {
+  advice: '상담',
+  question: '추가 질문',
+  draft: '일정 초안',
+}
 
 function Avatar() {
   return (
@@ -12,6 +18,10 @@ function Avatar() {
 
 export function ChatMessageItem({ message, sessionId }: { message: ChatMessage; sessionId: string }) {
   const isAi = message.role === 'ai'
+  const badgeText =
+    message.source === 'live'
+      ? `AI 응답${message.intent ? ` · ${INTENT_LABELS[message.intent]}` : ''}`
+      : '시연용 답변'
   return (
     <li className={cn('flex gap-3', !isAi && 'justify-end')}>
       {isAi && <Avatar />}
@@ -19,7 +29,14 @@ export function ChatMessageItem({ message, sessionId }: { message: ChatMessage; 
         {isAi && (
           <span className="flex items-center gap-1.5 text-xs text-muted-foreground">
             <span className="font-medium text-foreground">짜줘 비서</span>
-            <span className="rounded bg-muted px-1.5 py-px text-[11px]">시연용 답변</span>
+            <span
+              className={cn(
+                'rounded px-1.5 py-px text-[11px]',
+                message.source === 'live' ? 'bg-highlight text-highlight-foreground' : 'bg-muted',
+              )}
+            >
+              {badgeText}
+            </span>
           </span>
         )}
         <p
@@ -41,10 +58,13 @@ export function TypingBubble() {
   return (
     <li className="flex gap-3">
       <Avatar />
-      <div className="flex items-center gap-1 rounded-2xl rounded-tl-sm border bg-surface px-4 py-3.5" role="status" aria-label="답변 작성 중">
-        {[0, 1, 2].map((i) => (
-          <span key={i} className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60" style={{ animationDelay: `${i * 120}ms` }} />
-        ))}
+      <div className="flex items-center gap-2 rounded-2xl rounded-tl-sm border bg-surface px-4 py-3 text-sm text-muted-foreground" role="status" aria-live="polite">
+        <span className="flex items-center gap-1" aria-hidden>
+          {[0, 1, 2].map((i) => (
+            <span key={i} className="size-1.5 animate-bounce rounded-full bg-muted-foreground/60" style={{ animationDelay: `${i * 120}ms` }} />
+          ))}
+        </span>
+        <span>일정을 확인하고 있어요.</span>
       </div>
     </li>
   )

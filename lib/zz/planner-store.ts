@@ -1,4 +1,4 @@
-import { CalendarError, moveEvent, normalizeEvent, normalizePlanItem, validateConflicts, type WriteOptions } from './calendar'
+import { CalendarError, moveEvent, normalizeEvent, normalizePlanItem, planItemTimeKind, validateConflicts, type WriteOptions } from './calendar'
 import { createDataStore, type StorageLike } from './data-store'
 import { todayKey, uid } from './date'
 import { newSession } from './seed'
@@ -136,7 +136,19 @@ export function createPlannerStore(storage: () => StorageLike, initial: () => Ap
         const planKey = `${plan.id}:${option.id}`
         if (state.events.some((event) => event.planKey === planKey)) return state
         const items = option.items.map(normalizePlanItem)
-        const events = items.map((item) => normalizeEvent({ ...item, id: uid('e'), start: item.date, end: item.endDate ?? item.date, timeKind: 'timed', planKey }))
+        const events = items.map((item) => {
+          const kind = planItemTimeKind(item)
+          return normalizeEvent({
+            ...item,
+            id: uid('e'),
+            start: item.date,
+            end: item.endDate ?? item.date,
+            timeKind: kind,
+            startTime: kind === 'timed' ? item.startTime : undefined,
+            endTime: kind === 'timed' ? item.endTime : undefined,
+            planKey,
+          })
+        })
         validateConflicts(events, state.events, options)
         count = events.length
         const next = mapPlan(state, sessionId, messageId, (current) => ({ ...current, registeredOptionId: option.id, options: current.options.map((entry) => entry.id === option.id ? { ...entry, items } : entry) }))

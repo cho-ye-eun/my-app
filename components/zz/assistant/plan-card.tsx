@@ -5,12 +5,13 @@ import { CalendarCheck2, CalendarPlus, Check, Pencil, Plus, Trash2, X } from 'lu
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import { CATEGORIES, CATEGORY_LIST } from '@/lib/zz/categories'
+import { planItemTimeKind } from '@/lib/zz/calendar'
 import { addDays, formatMonthDay, minToTime, timeToMin, uid, weekdayOf } from '@/lib/zz/date'
 import { registerPlan, savePlanItems, selectPlanOption } from '@/lib/zz/store'
-import { editablePlanItem } from '@/lib/zz/presentation'
+import { editablePlanItem, planItemTimeLabel } from '@/lib/zz/presentation'
 import { useWriteFeedback } from '../use-write-feedback'
 import { WriteFeedback } from '../write-feedback'
-import type { CategoryId, PlanCard, PlanItem } from '@/lib/zz/types'
+import type { CategoryId, PlanCard, PlanItem, TimeKind } from '@/lib/zz/types'
 import { useUi } from '../ui-context'
 
 const PREVIEW_DAYS = 2
@@ -18,7 +19,7 @@ const PREVIEW_DAYS = 2
 function groupByDate(items: PlanItem[]) {
   const map = new Map<string, PlanItem[]>()
   ;[...items]
-    .sort((a, b) => a.date.localeCompare(b.date) || a.startTime.localeCompare(b.startTime))
+    .sort((a, b) => a.date.localeCompare(b.date) || (a.startTime ?? '').localeCompare(b.startTime ?? ''))
     .forEach((it) => {
       const list = map.get(it.date) ?? []
       list.push(it)
@@ -59,11 +60,11 @@ export function PlanCardView({ plan, sessionId, messageId }: { plan: PlanCard; s
   function addItem(date: string) {
     feedback.clear()
     const sameDay = draft.filter((i) => i.date === date)
-    const last = sameDay.reduce((m, i) => Math.max(m, timeToMin(i.endTime)), 9 * 60)
+    const last = sameDay.reduce((m, i) => Math.max(m, planItemTimeKind(i) === 'timed' && i.endTime ? timeToMin(i.endTime) : m), 9 * 60)
     const s = Math.min(last, 23 * 60)
     setDraft((d) => [
       ...d,
-      { id: uid('pi'), date, startTime: minToTime(s), endTime: minToTime(Math.min(s + 60, 24 * 60)), title: '', details: '', category: 'study' },
+      { id: uid('pi'), date, timeKind: 'timed', startTime: minToTime(s), endTime: minToTime(Math.min(s + 60, 24 * 60)), title: '', details: '', category: 'study' },
     ])
   }
 
@@ -140,7 +141,7 @@ export function PlanCardView({ plan, sessionId, messageId }: { plan: PlanCard; s
                   ) : (
                     <li key={it.id} className="flex gap-3 px-3 py-2.5">
                       <span className="w-24 shrink-0 pt-px text-xs font-medium text-muted-foreground tabular-nums md:text-sm">
-                        {it.startTime}~{it.endTime}
+                        {planItemTimeLabel(it)}
                         {it.endDate && it.endDate !== it.date && <span className="block text-[11px]">종료 {formatMonthDay(it.endDate)}</span>}
                       </span>
                       <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', CATEGORIES[it.category].dot)} aria-hidden />
@@ -230,21 +231,45 @@ export function PlanCardView({ plan, sessionId, messageId }: { plan: PlanCard; s
 }
 
 function EditRow({ item, disabled, onChange, onDelete }: { item: PlanItem; disabled: boolean; onChange: (p: Partial<PlanItem>) => void; onDelete: () => void }) {
+  const kind = planItemTimeKind(item)
   return (
     <li className="flex flex-col gap-2 p-3">
       <fieldset disabled={disabled} className="flex flex-wrap items-center gap-1.5">
         <label className="text-xs">시작 날짜<input type="date" aria-label="시작 날짜" value={item.date} onChange={(e) => onChange({ date: e.target.value, endDate: (item.endDate ?? item.date) < e.target.value ? e.target.value : item.endDate })} className={cn(fieldCls, 'block w-36')} /></label>
         <label className="text-xs">종료 날짜<input type="date" aria-label="종료 날짜" min={item.date} value={item.endDate ?? item.date} onChange={(e) => onChange({ endDate: e.target.value })} className={cn(fieldCls, 'block w-36')} /></label>
-        <input type="time" step={60} aria-label="시작 시간" value={item.startTime} onChange={(e) => onChange({ startTime: e.target.value })} className={cn(fieldCls, 'w-26')} />
-        <span className="text-muted-foreground">~</span>
-        <input
-          type="time"
-          step={60}
-          aria-label="종료 시간"
-          value={item.endTime === '24:00' ? '23:59' : item.endTime}
-          onChange={(e) => onChange({ endTime: e.target.value })}
-          className={cn(fieldCls, 'w-26')}
-        />
+        <label className="text-xs">시간 유형
+          <select
+            aria-label="시간 유형"
+            value={kind}
+            onChange={(e) => {
+              const nextKind = e.target.value as TimeKind
+              if (nextKind === 'timed') {
+                onChange({ timeKind: 'timed', startTime: item.startTime ?? '09:00', endTime: item.endTime ?? '10:00' })
+              } else {
+                onChange({ timeKind: nextKind, startTime: undefined, endTime: undefined })
+              }
+            }}
+            className={cn(fieldCls, 'block w-28')}
+          >
+            <option value="timed">시간 지정</option>
+            <option value="allDay">종일</option>
+            <option value="unscheduled">시간 미정</option>
+          </select>
+        </label>
+        {kind === 'timed' && (
+          <>
+            <input type="time" step={60} aria-label="시작 시간" value={item.startTime ?? '09:00'} onChange={(e) => onChange({ startTime: e.target.value })} className={cn(fieldCls, 'w-26')} />
+            <span className="text-muted-foreground">~</span>
+            <input
+              type="time"
+              step={60}
+              aria-label="종료 시간"
+              value={item.endTime === '24:00' ? '23:59' : (item.endTime ?? '10:00')}
+              onChange={(e) => onChange({ endTime: e.target.value })}
+              className={cn(fieldCls, 'w-26')}
+            />
+          </>
+        )}
         <select aria-label="카테고리" value={item.category} onChange={(e) => onChange({ category: e.target.value as CategoryId })} className={cn(fieldCls, 'w-22')}>
           {CATEGORY_LIST.map((c) => (
             <option key={c.id} value={c.id}>
@@ -256,7 +281,13 @@ function EditRow({ item, disabled, onChange, onDelete }: { item: PlanItem; disab
           <Trash2 className="size-4" />
         </button>
       </fieldset>
-      <p className="text-xs text-muted-foreground">5분부터 올려 가장 가까운 10분으로 저장해요. 자정을 넘기면 종료 날짜를 바꿔 주세요.</p>
+      <p className="text-xs text-muted-foreground">
+        {kind === 'timed'
+          ? '5분부터 올려 가장 가까운 10분으로 저장해요. 자정을 넘기면 종료 날짜를 바꿔 주세요.'
+          : kind === 'unscheduled'
+            ? '시간을 정하지 않고 데일리 플래너의 별도 시간 미정 약속 영역에 등록해요.'
+            : '하루 종일 일정으로 등록해요.'}
+      </p>
       <input disabled={disabled} aria-label="일정 제목" value={item.title} onChange={(e) => onChange({ title: e.target.value })} placeholder="일정 제목" maxLength={60} className={cn(fieldCls, 'font-medium')} />
       <input disabled={disabled} aria-label="세부사항" value={item.details} onChange={(e) => onChange({ details: e.target.value })} placeholder="세부사항 (선택)" maxLength={200} className={fieldCls} />
     </li>

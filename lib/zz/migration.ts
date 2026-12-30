@@ -1,4 +1,4 @@
-import { eventBounds, isDateKey, parseTime, timeKindOf } from './calendar'
+import { eventBounds, isDateKey, parseTime, planItemTimeKind, timeKindOf } from './calendar'
 import type { AppData, CalEvent, PlanItem } from './types'
 
 export const DATA_VERSION = 2
@@ -81,6 +81,8 @@ export function migrateAppData(value: unknown): AppData {
       check(message.role === 'user' || message.role === 'ai', 'message.role')
       text(message.text, 'message.text')
       check(typeof message.createdAt === 'number' && Number.isFinite(message.createdAt), 'message.createdAt')
+      if (message.source !== undefined) check(message.source === 'live' || message.source === 'demo', 'message.source')
+      if (message.intent !== undefined) check(['advice', 'question', 'draft'].includes(message.intent as string), 'message.intent')
       if (!message.plan) return
       const plan = record(message.plan, 'plan')
       text(plan.id, 'plan.id', true)
@@ -94,12 +96,21 @@ export function migrateAppData(value: unknown): AppData {
         list(option.items, 'plan.items').forEach((item) => {
           const typed = item as unknown as PlanItem
           date(item.date, 'item.date'); text(item.title, 'item.title'); text(item.details, 'item.details'); category(item.category, 'item.category')
-          if (item.endDate !== undefined) date(item.endDate, 'item.endDate')
-          try {
-            parseTime(item.startTime); parseTime(item.endTime)
-            const [start, end] = eventBounds({ ...typed, start: typed.date, end: typed.endDate ?? typed.date, timeKind: 'timed' })!
-            check(end > start, 'item.time-range')
-          } catch { throw new DataFormatError('item.time-range') }
+          if (item.endDate !== undefined) {
+            date(item.endDate, 'item.endDate')
+            check((item.endDate as string) >= (item.date as string), 'item.date-range')
+          }
+          if (item.timeKind !== undefined) check(['timed', 'allDay', 'unscheduled'].includes(item.timeKind as string), 'item.timeKind')
+          const itemKind = item.timeKind === undefined ? 'timed' : planItemTimeKind(typed)
+          if (itemKind === 'timed') {
+            try {
+              parseTime(item.startTime); parseTime(item.endTime)
+              const [start, end] = eventBounds({ ...typed, start: typed.date, end: typed.endDate ?? typed.date, timeKind: 'timed' })!
+              check(end > start, 'item.time-range')
+            } catch { throw new DataFormatError('item.time-range') }
+          } else {
+            check(item.startTime === undefined && item.endTime === undefined, 'item.timeKind/time')
+          }
         })
       })
     })

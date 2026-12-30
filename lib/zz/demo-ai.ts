@@ -100,7 +100,7 @@ function buildRevisedPlan(base: PlanOption): PlanOption {
   const target = makeKey(jan, 0, 8)
   const next = makeKey(jan, 0, 9)
   const moved = base.items.filter(
-    (it) => it.date === target && timeToMin(it.startTime) >= 13 * 60 && it.category !== 'personal',
+    (it) => it.date === target && it.startTime !== undefined && timeToMin(it.startTime) >= 13 * 60 && it.category !== 'personal',
   )
   const kept = base.items.filter((it) => !moved.includes(it)).map((it) => ({ ...it, id: uid('pi') }))
 
@@ -116,6 +116,7 @@ function buildRevisedPlan(base: PlanOption): PlanOption {
 
   let cursor = 19 * 60
   moved.forEach((it) => {
+    if (!it.startTime || !it.endTime) return
     const len = timeToMin(it.endTime) - timeToMin(it.startTime)
     kept.push({
       ...it,
@@ -128,7 +129,7 @@ function buildRevisedPlan(base: PlanOption): PlanOption {
     cursor += len + 10
   })
 
-  kept.sort((a, b) => (a.date === b.date ? a.startTime.localeCompare(b.startTime) : a.date.localeCompare(b.date)))
+  kept.sort((a, b) => (a.date === b.date ? (a.startTime ?? '').localeCompare(b.startTime ?? '') : a.date.localeCompare(b.date)))
 
   return {
     id: `${base.id}-rev`,

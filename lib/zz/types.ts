@@ -40,12 +40,14 @@ export interface PrepItem {
 export interface PlanItem {
   id: string
   date: DateKey
-  startTime: TimeStr
-  endTime: TimeStr
+  startTime?: TimeStr
+  endTime?: TimeStr
   title: string
   details: string
   category: CategoryId
   endDate?: DateKey
+  /** Optional for v1/v2 compatibility; omitted means 'timed'. */
+  timeKind?: TimeKind
 }
 
 export interface PlanOption {
@@ -63,12 +65,17 @@ export interface PlanCard {
   registeredOptionId?: string
 }
 
+export type AiIntent = 'advice' | 'question' | 'draft'
+
 export interface ChatMessage {
   id: string
   role: 'user' | 'ai'
   text: string
   plan?: PlanCard
   createdAt: number
+  /** Optional for v1/v2 compatibility; marks real AI vs prepared demo replies. */
+  source?: 'live' | 'demo'
+  intent?: AiIntent
 }
 
 export interface ChatSession {
